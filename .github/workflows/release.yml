@@ -1,0 +1,42 @@
+name: Publish Soundtrack Toggle
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: soundtrack-release
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build and verify v0.1.0
+        run: |
+          test "$(node -p 'require("./package.json").version')" = "0.1.0"
+          npm ci --ignore-scripts --no-fund --no-audit
+          node_modules/.bin/tsc --noEmit
+          npm run build
+          node test.mjs
+          echo 'b3184df350dbe7c726428bc5fe8ab719fef478b55a37f2ae880fd9aaeaa55828  dist/index.js' | sha256sum -c -
+          mkdir SoundtrackToggle
+          cp -r plugin.json package*.json dist src rollup.config.js tsconfig.json test.mjs README.md Decky-API-LICENSE.txt SoundtrackToggle/
+          zip -qr SoundtrackToggle-v0.1.0.zip SoundtrackToggle
+          unzip -t SoundtrackToggle-v0.1.0.zip
+      - name: Publish and compare downloaded asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset=SoundtrackToggle-v0.1.0.zip
+          gh release create v0.1.0 "$asset" --target "$GITHUB_SHA" --title "Soundtrack Toggle v0.1.0" --notes-file RELEASE.md --latest
+          gh release download v0.1.0 -p "$asset" -D verify
+          cmp "$asset" "verify/$asset"
+          gh release view v0.1.0 --json url,isDraft,isPrerelease,assets

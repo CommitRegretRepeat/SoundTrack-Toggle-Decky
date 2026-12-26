@@ -1,0 +1,10 @@
+{
+  "name": "Soundtrack Toggle",
+  "author": "Local",
+  "api_version": 1,
+  "flags": [],
+  "publish": {
+    "tags": ["utility"],
+    "description": "Hide or restore the Soundtracks button in the Quick Access Menu."
+  }
+}
